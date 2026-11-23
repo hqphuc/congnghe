@@ -32,13 +32,15 @@ small{opacity:.8}
 .sh{animation:sh .35s}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 @media (prefers-reduced-motion:reduce){.sh{animation:none}}
 #ov{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:rgba(10,20,40,.6);color:#fff;font-size:24px;font-weight:700;pointer-events:none}
+.it{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}.pr{font-weight:700;white-space:nowrap}
+#mm{position:absolute;right:8px;top:52px;border:2px solid var(--line);border-radius:10px;background:var(--card)}
 </style></head>
-<body><div id="app"><div id="view"><div id="top"><span class="pill">🌱 Gieo hạt hoa trong chậu</span><span class="pill" id="st"></span></div><div id="tip"></div><div id="ov"><div id="clk" style="font-size:72px">🕐</div><div id="ot"></div><div>Thời gian tua nhanh…</div></div></div><div id="panel"></div></div>
+<body><div id="app"><div id="view"><div id="top"><span class="pill">🌱 Gieo hạt hoa trong chậu</span><span class="pill" id="st"></span></div><div id="tip"></div><canvas id="mm" width="168" height="68"></canvas><div id="ov"><div id="clk" style="font-size:72px">🕐</div><div id="ot"></div><div>Thời gian tua nhanh…</div></div></div><div id="panel"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=s=>document.querySelector(s),T=THREE,V=(x,y,z)=>new T.Vector3(x,y,z);
-let cur=0,phase='pick',sub='',got=new Set(),done=new Set(),lv=0,seeds=[],moist=0,hd=false,grow=-1,msg='',held=null,loaded=false,hot=0,cold=0,nk='',busy=false,goal=null,hsc=null,NC=null;
-const F={soil:0,seed:0,mix:0,water:0,clean:0,safe:0};
+let shop=null,own={},coins=0,cur=0,phase='pick',sub='',got=new Set(),done=new Set(),lv=0,seeds=[],moist=0,hd=false,grow=-1,msg='',held=null,loaded=false,hot=0,cold=0,nk='',busy=false,goal=null,hsc=null,NC=null;
+const F={soil:0,seed:0,mix:0,water:0,clean:0,safe:0,buy:0};
 const R=new T.WebGLRenderer({antialias:true,alpha:true}),S=new T.Scene(),C=new T.PerspectiveCamera(40,1,.1,100);
 $('#view').prepend(R.domElement);R.shadowMap.enabled=true;
 S.add(new T.HemisphereLight(0xffffff,0x8fb070,.85));
@@ -48,16 +50,37 @@ const mk=(g,m,x=0,y=0,z=0,p=S)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o
 const mm=(g,geo,c,x,y,z,rx=0,rz=0)=>{const o=mk(geo,M(c),x,y,z,g);o.rotation.set(rx,0,rz);return o};
 function size(){const v=$('#view'),w=v.clientWidth,h=v.clientHeight;R.setSize(w,h);C.aspect=w/h;if(w>640)C.setViewOffset(w,h,-(Math.min(380,w*.42)/2+6),0,w,h);else C.clearViewOffset();C.updateProjectionMatrix()}
 // khu vườn
-mk(new T.CylinderGeometry(30,30,.4,48),M(0x7cc36b),0,-.2,0);
+mk(new T.CylinderGeometry(60,60,.4,48),M(0x7cc36b),0,-.2,0);
 mk(new T.BoxGeometry(14,.08,8),M(0xe8d3a0),1.5,.04,0);
 mk(new T.BoxGeometry(9,4.5,5),M(0xfff0cf),-4,2.25,-12);
 const roof=mk(new T.ConeGeometry(7.4,2.6,4),M(0xc0563a),-4,5.8,-12);roof.rotation.y=Math.PI/4;
 mk(new T.BoxGeometry(1.3,2.4,.2),M(0x8b5a2b),-4,1.2,-9.45);
 [-7,-1].forEach(x=>mk(new T.BoxGeometry(1.4,1.2,.2),M(0x8fd3ff),x,2.6,-9.45));
-[[-12,-4],[12,-6],[13,8],[-13,9]].forEach(([x,z])=>{mk(new T.CylinderGeometry(.3,.4,2),M(0x8b5a2b),x,1,z);mk(new T.SphereGeometry(1.6,14,10),M(0x3e9b4f),x,3.2,z)});
+[[-12,-4],[12,-6],[14,-3],[-14,-1]].forEach(([x,z])=>{mk(new T.CylinderGeometry(.3,.4,2),M(0x8b5a2b),x,1,z);mk(new T.SphereGeometry(1.6,14,10),M(0x3e9b4f),x,3.2,z)});
 for(let i=0;i<18;i++){const x=(Math.random()-.5)*26,z=-6+Math.random()*19;if(x>-5.5&&x<8.5&&Math.abs(z)<4.5)continue;mk(new T.SphereGeometry(.14,6,5),M([0xff6fa5,0xffd54f,0xba68c8,0xffffff][i%4]),x,.14,z)}
-const ORG=V(0,0,0),BAG=V(-3.5,0,.3),KET=V(4.2,0,-2.2),BUC=V(4.2,0,2.2),BWL=V(6.5,0,0);
-mk(new T.LatheGeometry([[0,0],[1,0],[1.5,.2],[1.85,2],[1.95,2.12],[1.55,2.12],[1.5,2],[1.45,.1],[0,.1]].map(p=>new T.Vector2(...p)),48),M(0xd2693c,{side:2}));
+// bản đồ mở: đường, cửa hàng, biển hiệu
+const SHP={A:V(24,0,8),B:V(-26,0,8)},DOOR=V(-4,0,-8.2);
+function sign(t,x,y,z,w=8){const c=document.createElement('canvas');c.width=512;c.height=96;const g=c.getContext('2d');g.fillStyle='#fffdf0';g.fillRect(0,0,512,96);g.strokeStyle='#c0563a';g.lineWidth=8;g.strokeRect(4,4,504,88);g.fillStyle='#7a3b1e';g.font='bold 40px sans-serif';g.textAlign='center';g.fillText(t,256,62);const m=new T.Mesh(new T.PlaneGeometry(w,w*96/512),new T.MeshBasicMaterial({map:new T.CanvasTexture(c)}));m.position.set(x,y,z);S.add(m)}
+mk(new T.BoxGeometry(84,.06,3),M(0x9aa0a6),0,.03,9);mk(new T.BoxGeometry(3,.07,5.5),M(0xe8d3a0),1.5,.035,6);
+function shopB(x,c,t){mk(new T.BoxGeometry(10,4,6),M(c),x,2,3);mk(new T.BoxGeometry(10.8,.4,7),M(0x6d4c41),x,4.2,3);mk(new T.BoxGeometry(8,1,.9),M(0x8b5a2b),x,.5,6.5);[0,1,2,3,4].forEach(i=>mk(new T.BoxGeometry(.7,.6,.6),M([0xff6fa5,0xffd54f,0x4aa3ff,0x66bb6a,0xba68c8][i]),x-3+i*1.5,1.3,6.5));sign(t,x,3.2,6.05)}
+shopB(24,0xcfe8ff,'Dụng cụ & Chậu');shopB(-26,0xffe0b2,'Hạt giống & Giá thể');sign('Nhà của em',-4,4.2,-9.35,5);
+for(let i=0;i<18;i++){const x=-40+i*4.7,z=i%2?-16:14.5;mk(new T.CylinderGeometry(.3,.4,2),M(0x8b5a2b),x,1,z);mk(new T.SphereGeometry(1.5,12,8),M(0x3e9b4f),x,3.1,z)}
+// danh mục hàng hoá: [mã, nhóm, tên, mô tả, giá, biểu tượng, màu, không phù hợp]
+const SH={
+ A:['Cửa hàng Dụng cụ & Chậu',[
+  ['g1','gang','Găng tay vải','Nhẹ, dùng cho việc nhẹ',10,'🧤'],['g2','gang','Găng tay cao su','Chống ướt, chống bẩn',15,'🧤'],['g3','gang','Găng da chống gai','Bền, bảo vệ tay tốt nhất',25,'🧤'],
+  ['x1','xeng','Xẻng nhỏ làm vườn','Múc giá thể gọn gàng',20,'🥄'],
+  ['c1','chau','Chậu nhựa','Nhẹ, có lỗ thoát nước',20,'🪴',0x3498db],['c2','chau','Chậu đất nung','Thoáng khí, có lỗ thoát nước',30,'🪴',0xd2693c],['c3','chau','Chậu gốm sứ','Đẹp, có lỗ thoát nước',45,'🪴',0xf3ead7],['c4','chau','Chậu kín không lỗ','Không thoát được nước, hạt dễ úng',15,'🪴',0x8d8d8d,1],
+  ['b1','binh','Bình phun sương','Tưới nhẹ như mưa phùn',18,'💧'],['e1','e1','Quả bóng đồ chơi','Không cần cho việc gieo hạt',12,'⚽',0,1]]],
+ B:['Cửa hàng Hạt giống & Giá thể',[
+  ['m1','gia','Giá thể xơ dừa','Giữ ẩm, tơi xốp',20,'🥥',0xb08d57],['m2','gia','Đất trộn mùn hữu cơ','Giàu dinh dưỡng, tơi xốp',35,'🌿',0x7a5230],['m3','gia','Đất sét nặng','Bí, nén chặt, dễ đọng nước',10,'🧱',0xc2703d,1],
+  ['h1','hat','Hạt hoa hướng dương','Nảy mầm nhanh',15,'🌻',0xffd54f],['h2','hat','Hạt hoa cúc','Dễ trồng, hoa trắng',22,'🌼',0xfafafa],['h3','hat','Hạt hoa mười giờ','Hoa nhiều màu',30,'🌸',0xff4081],['h4','hat','Hạt đã hết hạn','Hạt cũ, rất khó nảy mầm',8,'🌱',0x9e9e9e,1],
+  ['e2','e2','Kẹo ngọt','Không cần cho việc gieo hạt',8,'🍬',0,1]]]};
+const ALL={},NEED=['gang','xeng','chau','binh','gia','hat'],CN={gang:'găng tay',xeng:'xẻng nhỏ',chau:'chậu',binh:'bình phun sương',gia:'giá thể',hat:'hạt giống'};
+Object.values(SH).forEach(s=>s[1].forEach(a=>{ALL[a[0]]={id:a[0],cat:a[1],n:a[2],d:a[3],pr:a[4],ic:a[5],col:a[6],bad:a[7]}}));
+coins=NEED.reduce((s,c)=>s+Math.max(...Object.values(ALL).filter(i=>i.cat==c).map(i=>i.pr)),0);
+const potM=M(0xd2693c,{side:2}),ORG=V(0,0,0),BAG=V(-3.5,0,.3),KET=V(4.2,0,-2.2),BUC=V(4.2,0,2.2),BWL=V(6.5,0,0);
+mk(new T.LatheGeometry([[0,0],[1,0],[1.5,.2],[1.85,2],[1.95,2.12],[1.55,2.12],[1.5,2],[1.45,.1],[0,.1]].map(p=>new T.Vector2(...p)),48),potM);
 const mS=M(0xa9794a),soil=mk(new T.CylinderGeometry(1.47,1.47,1,40),mS,0,.1,0);soil.visible=false;
 const cov=mk(new T.CylinderGeometry(1.47,1.47,.1,40),mS);cov.visible=false;
 const band=mk(new T.CylinderGeometry(1.46,1.46,.6,40,1,true),M(0x2ecc71,{transparent:true,opacity:.5,side:2}),0,1.3,0);band.visible=false;
@@ -81,7 +104,7 @@ const BLD={
 const NM={gang:'găng tay làm vườn',xeng:'xẻng nhỏ',hat:'gói hạt giống',gia:'bao giá thể',binh:'bình phun sương',bong:'quả bóng đồ chơi'};
 const mkItem=id=>{const g=new T.Group();BLD[id](g);g.userData={id};return g};
 const IT={},REQ=['gang','xeng','hat','gia','binh'];
-[['gang',-9,5],['xeng',8.5,6.5],['hat',-4,10.5],['gia',10,-4],['binh',3,11],['bong',-11,0]].forEach(([id,x,z])=>{const g=mkItem(id);g.position.set(x,0,z);g.scale.setScalar(1.3);const r=mk(new T.TorusGeometry(.9,.07,6,24),M(0xffd54f,{emissive:0x806000}),0,.05,0,g);r.rotation.x=Math.PI/2;S.add(g);IT[id]=g});
+
 function setHeld(id){held=id;while(hand.children.length)hand.remove(hand.children[0]);hsc=null;if(id){const g=mkItem(id);g.scale.setScalar(.6);if(id=='xeng')g.rotation.y=Math.PI;hand.add(g);hsc=g.getObjectByName('sc')||null}}
 // khu làm việc
 const WK=new T.Group(),WK2=new T.Group();S.add(WK,WK2);WK.visible=WK2.visible=false;
@@ -96,7 +119,7 @@ function updW(){const n=hot+cold,h=Math.min(.5,n/5*.45)+.001;water.visible=n>0;w
 const sp=new T.Group();S.add(sp);sp.visible=false;
 mm(sp,new T.CylinderGeometry(.05,.07,1,8),0x4caf50,0,.5,0);
 [-1,1].forEach(s=>{const l=mk(new T.SphereGeometry(.35,12,8),M(0x66bb6a),s*.35,.85,0,sp);l.scale.set(1,.25,.6);l.rotation.z=s*.5});
-mk(new T.SphereGeometry(.14,12,8),M(0xff6fa5),0,1.08,0,sp);
+const bud=mk(new T.SphereGeometry(.14,12,8),M(0xff6fa5),0,1.08,0,sp);
 const PT=[],pg=new T.SphereGeometry(.07,6,5),mSoil=M(0x7b4a2a),mWat=M(0x4aa3ff,{transparent:true,opacity:.8});
 function puff(m,n,spread,y){for(let i=0;i<n;i++){const o=new T.Mesh(pg,m);o.position.set((Math.random()-.5)*spread,y,(Math.random()-.5)*spread);o.userData.v=V((Math.random()-.5)*.02,-.05,0);S.add(o);PT.push(o)}}
 function spray(){const p=hero.position,a=hero.rotation.y,o=new T.Mesh(pg,mWat);o.position.set(p.x+Math.sin(a)*.9,2,p.z+Math.cos(a)*.9);o.userData.v=V(-o.position.x,.2+lv-o.position.y,-o.position.z).multiplyScalar(.05).add(V((Math.random()-.5)*.03,0,(Math.random()-.5)*.03));o.userData.g=0;S.add(o);PT.push(o)}
@@ -113,13 +136,25 @@ function rq(){const z=qz,n=QZ.length;$('#st').textContent='Ôn bài';let h;
  else{const q=QZ[z.i];h=`<p><small>Câu ${z.i+1}/${n}</small><br><b>${q[0]}</b></p>`+(z.f?`<p>${z.f}</p><button class="btn pri" data-a="qnext">${z.i+1<n?'Câu tiếp theo':'Xem kết quả'}</button>`:'<div class="cards" style="grid-template-columns:1fr">'+z.o[z.i].map(j=>`<button class="c" data-a="qans" data-v="${j}">${q[1][j]}</button>`).join('')+'</div>')}
  $('#panel').innerHTML=h}
 
+const mc=$('#mm').getContext('2d');
+function mmap(){const X=x=>(x+42)*2,Z=z=>(z+14)*2,p=hero.position;mc.fillStyle='#bfe3a0';mc.fillRect(0,0,168,68);mc.fillStyle='#9aa0a6';mc.fillRect(0,Z(7.5),168,6);mc.fillStyle='#e8d3a0';mc.fillRect(X(-5.5),Z(-4),28,16);
+ mc.font='bold 9px sans-serif';mc.textAlign='center';mc.fillStyle='#1f2d1f';
+ [['🏠 Nhà',-4,-9],['🏪 Dụng cụ',24,2],['🏪 Hạt giống',-26,2]].forEach(([t,x,z])=>mc.fillText(t,X(x),Z(z)));
+ mc.fillStyle='#e53935';mc.beginPath();mc.arc(X(p.x),Z(p.z),4,0,6.3);mc.fill();mc.strokeStyle='#fff';mc.lineWidth=1.5;mc.stroke()}
+function buy(id){const it=ALL[id],old=own[it.cat]?ALL[own[it.cat]]:null;
+ if(old&&old.id==id){delete own[it.cat];coins+=it.pr;msg='Đã trả lại: '+it.n}
+ else{const rf=old?old.pr:0;if(coins+rf<it.pr){msg='❌ Không đủ coin để mua '+it.n+'. Hãy trả lại món không cần.';shake();render();return}coins+=rf-it.pr;own[it.cat]=id;msg=it.bad?'⚠ '+it.n+': '+it.d+'. Em nên cân nhắc chọn món khác.':'✔ Đã mua: '+it.n}
+ render()}
+function shopHTML(){const s=SH[shop];return `<p><b>🛒 ${s[0]}</b> · 💰 <b>${coins}</b> coin</p>`+s[1].map(a=>{const it=ALL[a[0]],have=own[it.cat]==it.id;return `<div class="it"><span>${it.ic} <b>${it.n}</b><br><small>${it.d}</small></span><span class="pr">${it.pr} 💰</span><button class="btn ${have?'':'pri'}" data-a="buy" data-v="${it.id}">${have?'Trả lại':'Mua'}</button></div>`}).join('')+'<p></p><button class="btn" data-a="leave">Rời cửa hàng</button>'}
+function home(){const m=NEED.filter(c=>!own[c]);if(m.length){msg='Em chưa mua đủ: '+m.map(c=>CN[c]).join(', ')+'.';render();return}
+ F.buy=Object.values(own).filter(i=>ALL[i].bad).length;potM.color.set(ALL[own.chau].col);const sc=ALL[own.gia].col;dry.set(sc);wet.copy(dry).multiplyScalar(.5);mS.color.copy(dry);bag.children[0].material.color.set(sc);bud.material.color.set(ALL[own.hat].col);go()}
 const ST=['Chuẩn bị vật liệu, vật dụng, dụng cụ','Cho giá thể vào chậu','Gieo hạt','Tưới nhẹ nước (dạng phun sương)'];
 const HINT=['Trước khi làm, em cần có đủ đồ dùng trong tay.','Đồ dùng đã sẵn sàng. Hạt cần nơi nào để bám rễ?','Giá thể đã vào chậu, giờ hãy xử lí rồi gieo hạt.','Hạt đã nằm trong chậu rồi, chúng đang khát nước!'];
 let order=[0,1,2,3];do{order.sort(()=>Math.random()-.5)}while(order.join()=='0,1,2,3');
 const cmv=()=>(1.9-lv)/.2;
 const wtxt=()=>moist<60?'Giá thể còn khô, hãy tưới thêm từng chút một.':moist<=95?'<span class="good">Đủ ẩm rồi! Có thể bấm Xong.</span>':'<span class="bad">Quá nhiều nước, giá thể bị úng!</span>';
-function cands(){if(phase!='do'||busy||qz||cur>3)return[];const c=[],add=(k,n,p,r,a)=>c.push({k,n,p,r,a});
- if(cur==0)Object.keys(IT).forEach(k=>{if(!got.has(k))add(k,NM[k],IT[k].position,1.8,[['Nhặt: '+NM[k],()=>take(k)]])});
+function cands(){if(phase!='do'||busy||shop||qz||cur>3)return[];const c=[],add=(k,n,p,r,a)=>c.push({k,n,p,r,a});
+ if(cur==0){['A','B'].forEach(k=>add(k,SH[k][0],SHP[k],3.4,[['🛒 Vào cửa hàng',()=>{shop=k;msg='';render()}]]));add('home','Nhà của em',DOOR,2.6,[['🏠 Vào nhà, cất đồ',home]])}
  else if(cur==1||(cur==2&&sub=='cover')){
   add('bag','Bao giá thể',BAG,2.3,[[loaded?'Đổ giá thể lại bao':'🥄 Múc giá thể',()=>{loaded=!loaded;render()}]]);
   const a=[];if(cur==1){if(loaded)a.push(['Đổ giá thể vào chậu',pour]);else if(lv>0)a.push(['Múc bớt giá thể ra',less])}else if(loaded)a.push(['Phủ lớp giá thể mỏng lên hạt',cover]);
@@ -147,14 +182,15 @@ function go(){cur++;phase=cur<4?'pick':'do';msg=cur<4?'✅ Tuyệt! Giờ hãy c
 function shake(){const p=$('#panel');p.classList.remove('sh');void p.offsetWidth;p.classList.add('sh')}
 function render(){if(qz){rq();return}
  NC=near();nk=NC?NC.k:'';
+ if(shop){$('#st').textContent='Cửa hàng';$('#panel').innerHTML=(msg?`<p>${msg}</p>`:'')+shopHTML();return}
  let h=msg?`<p>${msg}</p>`:'';
- $('#st').textContent=cur<4?`Bước ${cur+1}/4`:cur==4?'Lưu ý':'Kết quả';
+ $('#st').textContent=cur<4?`Bước ${cur+1}/4${cur==0?' · 💰 '+coins:''}`:cur==4?'Lưu ý':'Kết quả';
  const nb=()=>NC&&NC.a.length?'<div class="row">'+NC.a.map((x,i)=>`<button class="btn pri" data-a="act" data-v="${i}">${x[0]}</button>`).join('')+'</div>':'<p><small>Đi bằng phím WASD hoặc mũi tên (hoặc bấm vào mặt đất). Nhấn giữ chuột trái và kéo để xoay góc nhìn, cuộn chuột để phóng to, thu nhỏ. Đứng gần vật để thao tác, phím E là thao tác nhanh.</small></p>';
  if(cur<4&&phase=='pick'){
   if(!msg)h+='<p>Chọn <b>bước tiếp theo</b> đúng thứ tự gieo hạt:</p>';
   h+='<div class="cards">'+order.map(i=>`<button class="c" data-a="pick" data-v="${i}" ${done.has(i)?'disabled':''}>${done.has(i)?`✔ Bước ${i+1}. `:''}${ST[i]}</button>`).join('')+'</div>';
  }else if(cur==0){
-  h+='<p><b>Bước 1.</b> Điều khiển bạn nhỏ đi tìm các vật dụng cần thiết trong vườn. Cẩn thận, có đồ không cần dùng!</p><p>'+REQ.map(k=>`<span class="${got.has(k)?'good':''}">${got.has(k)?'✔':'○'} ${NM[k]}</span>`).join(' &nbsp; ')+'</p>'+nb()+(got.size==5?'<button class="btn pri" data-a="go">Xong bước 1</button>':'');
+  h+=`<p><b>Bước 1.</b> Ra cửa hàng mua vật liệu bằng coin, rồi trở về nhà. 💰 <b>${coins}</b> coin. Cửa hàng Dụng cụ & Chậu ở phía đông, cửa hàng Hạt giống & Giá thể ở phía tây (xem bản đồ).</p><p>`+NEED.map(c=>`<span class="${own[c]?'good':''}">${own[c]?'✔':'○'} ${own[c]?ALL[own[c]].n:CN[c]}</span>`).join('<br>')+'</p>'+nb()+(NEED.every(c=>own[c])?'<p>Đã đủ đồ, hãy trở về nhà!</p>':'');
  }else if(cur==1){
   const c=cmv(),ok=c>=1.99&&c<=5.01;
   h+=`<p><b>Bước 2.</b> Cầm xẻng múc giá thể ở bao rồi đổ vào chậu, đến khi giá thể cách miệng chậu <b>từ 2 cm đến 5 cm</b> (vùng xanh). Đầy quá thì múc bớt ra.</p><p>Cách miệng chậu: <span class="${ok?'good':'bad'}">${c.toFixed(1)} cm</span> · Xẻng: ${loaded?'<b>đầy giá thể</b>':'trống'}</p>`+nb()+'<button class="btn pri" data-a="doneSoil">Xong bước 2</button>';
@@ -171,10 +207,10 @@ function render(){if(qz){rq();return}
  }else if(grow<2)h+='<p>⏳ Vài ngày sau… <b id="day">Ngày 1</b></p>';
  else{
   const f=n=>n==0?'😄':n==1?'😊':'😟',tot=Object.values(F).reduce((a,b)=>a+b,0),st=tot<=1?3:tot<=4?2:1;
-  h+='<p><b>Phiếu đánh giá sản phẩm</b></p><table>'+[['Giá thể cách miệng chậu từ 2 cm đến 5 cm',F.soil],['Pha nước ấm ngâm hạt đúng tỉ lệ',F.mix],['Hạt gieo vừa phải, được lấp kín bởi lớp giá thể mỏng',F.seed],['Giá thể được tưới đủ ẩm',F.water],['Vệ sinh sạch sẽ sau thực hành',F.clean],['Đảm bảo an toàn lao động',F.safe]].map(r=>`<tr><td>${r[0]}</td><td>${f(r[1])}</td></tr>`).join('')+`</table><p>${'⭐'.repeat(st)} Hạt đã nảy mầm! Hãy tiếp tục theo dõi, chăm sóc cây theo hướng dẫn của giáo viên.</p><div class="row"><button class="btn pri" data-a="quiz">📝 Ôn bài (7 câu)</button><button class="btn" onclick="location.reload()">Chơi lại</button></div>`;
+  h+='<p><b>Phiếu đánh giá sản phẩm</b></p><table>'+[['Giá thể cách miệng chậu từ 2 cm đến 5 cm',F.soil],['Pha nước ấm ngâm hạt đúng tỉ lệ',F.mix],['Hạt gieo vừa phải, được lấp kín bởi lớp giá thể mỏng',F.seed],['Giá thể được tưới đủ ẩm',F.water],['Vệ sinh sạch sẽ sau thực hành',F.clean],['Chọn đúng vật liệu, tiêu coin hợp lí',F.buy],['Đảm bảo an toàn lao động',F.safe]].map(r=>`<tr><td>${r[0]}</td><td>${f(r[1])}</td></tr>`).join('')+`</table><p>${'⭐'.repeat(st)} Hạt đã nảy mầm! Hãy tiếp tục theo dõi, chăm sóc cây theo hướng dẫn của giáo viên.</p><div class="row"><button class="btn pri" data-a="quiz">📝 Ôn bài (7 câu)</button><button class="btn" onclick="location.reload()">Chơi lại</button></div>`;
  }
  $('#panel').innerHTML=h}
-const A={go,
+const A={go,buy,leave(){shop=null;msg='';render()},
  pick(i){i=+i;if(i==cur){done.add(i);phase='do';msg='';if(cur==1){setHeld('xeng');band.visible=true}if(cur==2){sub='mix';setHeld(null)}if(cur==3)setHeld('binh');render()}else{F.safe++;msg='❌ Chưa đúng. Gợi ý: '+HINT[cur];shake();render()}},
  act(i){const o=near();if(o&&o.a[i||0])o.a[i||0][1]()},
  soakdone:timelapse,
@@ -193,7 +229,7 @@ let dn=null;
 cv.addEventListener('pointerdown',e=>{if(e.button!==0)return;dn={x:e.clientX,y:e.clientY,yaw,pit,m:false};cv.setPointerCapture(e.pointerId)});
 cv.addEventListener('pointermove',e=>{if(!dn)return;const mx=e.clientX-dn.x,my=e.clientY-dn.y;if(Math.hypot(mx,my)>6)dn.m=true;if(dn.m){yaw=dn.yaw-mx*.006;pit=Math.max(.2,Math.min(1.35,dn.pit+my*.005))}});
 cv.addEventListener('pointercancel',()=>dn=null);
-cv.addEventListener('pointerup',e=>{if(!dn)return;const d=dn;dn=null;if(d.m||busy)return;const r=cv.getBoundingClientRect();P2.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);RC.setFromCamera(P2,C);if(RC.ray.intersectPlane(PL,pt))goal=V(Math.max(-14,Math.min(14,pt.x)),0,Math.max(-7,Math.min(14,pt.z)))});
+cv.addEventListener('pointerup',e=>{if(!dn)return;const d=dn;dn=null;if(d.m||busy)return;const r=cv.getBoundingClientRect();P2.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);RC.setFromCamera(P2,C);if(RC.ray.intersectPlane(PL,pt))goal=V(Math.max(-41,Math.min(41,pt.x)),0,Math.max(-8.6,Math.min(18,pt.z)))});
 cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(6,Math.min(28,dist+e.deltaY*.01))},{passive:false});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b.dataset.v)});
 document.addEventListener('pointerdown',e=>{if(e.target.closest('[data-hold]'))hd=true});
@@ -204,8 +240,8 @@ const dry=new T.Color(0xa9794a),wet=new T.Color(0x4a2f1c),cp=V(0,0,5);let last=0
 function loop(t){requestAnimationFrame(loop);const dt=Math.min((t-last)/1000,.05);last=t;const p=hero.position;
  let f=0,r=0;if(keys.w||keys.arrowup)f++;if(keys.s||keys.arrowdown)f--;if(keys.a||keys.arrowleft)r--;if(keys.d||keys.arrowright)r++;let dx=-Math.sin(yaw)*f+Math.cos(yaw)*r,dz=-Math.cos(yaw)*f-Math.sin(yaw)*r;
  if(dx||dz)goal=null;else if(goal){dx=goal.x-p.x;dz=goal.z-p.z;if(Math.hypot(dx,dz)<.15){goal=null;dx=dz=0}}
- const mv=!busy&&(dx||dz);
- if(mv){const l=Math.hypot(dx,dz);dx/=l;dz/=l;p.x=Math.max(-14,Math.min(14,p.x+dx*6*dt));p.z=Math.max(-7,Math.min(14,p.z+dz*6*dt));hero.rotation.y=Math.atan2(dx,dz);const d=Math.hypot(p.x,p.z)||.001;if(d<2.4){p.x=p.x/d*2.4;p.z=p.z/d*2.4}}
+ const mv=!busy&&!shop&&(dx||dz);
+ if(mv){const l=Math.hypot(dx,dz);dx/=l;dz/=l;p.x=Math.max(-41,Math.min(41,p.x+dx*6*dt));p.z=Math.max(-8.6,Math.min(18,p.z+dz*6*dt));hero.rotation.y=Math.atan2(dx,dz);const d=Math.hypot(p.x,p.z)||.001;if(d<2.4){p.x=p.x/d*2.4;p.z=p.z/d*2.4}}
  if(mv)ph+=dt*10;const s=mv?Math.sin(ph)*.7:0;legL.rotation.x=s;legR.rotation.x=-s;armL.rotation.x=-s;armR.rotation.x=held?-1:s;
  if(hsc)hsc.visible=loaded;
  const n=near();NC=n;const k=n?n.k:'';if(k!==nk){nk=k;render()}
@@ -215,6 +251,6 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min((t-last)/1000,.05
  if(cur==5&&grow>=0&&grow<1){grow=Math.min(1,grow+dt/4.5);const q=.3+.7*grow;sp.scale.set(q,Math.max(grow,.01),q);const d=$('#day');if(d)d.textContent='Ngày '+Math.max(1,Math.ceil(grow*7));if(grow>=1){grow=2;render()}}
  cp.lerp(p,.08);C.position.set(cp.x+Math.sin(yaw)*Math.cos(pit)*dist,Math.sin(pit)*dist,cp.z+Math.cos(yaw)*Math.cos(pit)*dist);C.lookAt(cp.x,1.4,cp.z);
  const tp=$('#tip');if(n&&!busy){const v=n.p.clone();v.y=2.2;v.project(C);tp.style.left=(v.x*.5+.5)*cv.clientWidth+'px';tp.style.top=(-v.y*.5+.5)*cv.clientHeight+'px';tp.textContent=n.n;tp.style.display='block'}else tp.style.display='none';
- R.render(S,C)}
+ mmap();R.render(S,C)}
 size();setSoil();render();requestAnimationFrame(loop);
 </script></body></html>
