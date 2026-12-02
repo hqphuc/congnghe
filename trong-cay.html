@@ -31,6 +31,8 @@ td{border-bottom:1px solid var(--bd);padding:6px 4px;text-align:left}td+td{text-
 #msg{padding:8px 12px;font-size:14px;min-height:56px;background:var(--card);border-top:1px solid var(--bd)}
 #tray{display:flex;gap:6px;overflow-x:auto;padding:6px 12px 0}
 #tray button{flex:none;padding:7px 10px;border-radius:12px;border:2px solid var(--bd);background:var(--card);color:var(--tx);font-size:13px;cursor:pointer}
+#tray b,.p,.f,#msg,#bag{}
+.ic{width:1.15em;height:1.15em;vertical-align:-.22em}
 #tray b{font-size:22px;font-weight:400;display:block}
 #tray .sel{border-color:var(--ac);background:var(--ac);color:#fff}
 #bag{font-size:13px;padding:4px 12px 0;color:var(--mu)}
@@ -41,26 +43,61 @@ td{border-bottom:1px solid var(--bd);padding:6px 4px;text-align:left}td+td{text-
 </head>
 <body>
 <div id="app">
-<h1>🪴 Trồng hoa, cây cảnh trong chậu 3D</h1><div id="steps"></div>
+<h1 id="ttl"></h1><div id="steps"></div>
 <div id="view"><canvas id="c"></canvas><div class="f" id="insb"><span>Mặt cắt chậu</span></div><div class="f" id="badge"></div><div class="f" id="day"></div><div class="f" id="tip"></div><canvas id="mm" width="168" height="100"></canvas><div id="ov" hidden></div></div>
 <div id="msg"></div><div id="bag"></div><div id="tray"></div>
-<div id="btns"><button class="p" id="press" hidden></button><button class="p" id="act" hidden>Xác nhận ✔</button></div>
+<div id="btns"><button class="p" id="press" hidden></button><button class="p" id="act" hidden></button></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),T=THREE;
-const IT={seedling:['🌿','Cây giống',1],soil:['🟫','Giá thể',1],seed:['🌰','Hạt giống',0],pot:['🪴','Chậu',1],shovel:['🥄','Xẻng nhỏ',1],can:['🚿','Bình tưới',1],glove:['🧤','Găng tay',1],net:['🕸️','Lưới chắn đáy chậu',1],scissor:['✂️','Kéo',0],stone:['🪨','Viên sỏi',1],scoop:['💧','Múc nước',1]};
+const SV={
+seedling:'<path d="M16 29V17" stroke="#6d4c41" stroke-width="2.5" fill="none"/><path d="M16 18C8 18 5 12 5 8c7 0 11 3 11 10z" fill="#4caf50"/><path d="M16 15c0-6 4-9 11-9 0 6-4 9-11 9z" fill="#81c784"/><rect x="10" y="25" width="12" height="5" rx="1.5" fill="#37474f"/>',
+soil:'<path d="M6 10h20l2 19H4z" fill="#8d6e63"/><path d="M6 10l3-5h14l3 5z" fill="#a1887f"/><circle cx="12" cy="19" r="1.8" fill="#5d4037"/><circle cx="20" cy="23" r="1.8" fill="#5d4037"/><circle cx="17" cy="16" r="1.4" fill="#5d4037"/>',
+seed:'<ellipse cx="16" cy="17" rx="8" ry="11" fill="#b9814a"/><path d="M16 7c-2 7-2 15 0 22" stroke="#7a4e22" stroke-width="1.6" fill="none"/>',
+pot:'<path d="M7 14h18l-3 15H10z" fill="#d2691e"/><rect x="5" y="10" width="22" height="5" rx="1.5" fill="#b5541a"/><path d="M16 10V5" stroke="#388e3c" stroke-width="2"/><path d="M16 7C11 7 9 5 8 2c5 0 7 2 8 5zM16 7c5 0 7-2 8-5-5 0-7 2-8 5z" fill="#4caf50"/>',
+shovel:'<g transform="rotate(35 16 16)"><rect x="14.5" y="1" width="3" height="15" rx="1.5" fill="#8d6e63"/><rect x="12.5" y="1" width="7" height="3" rx="1.5" fill="#6d4c41"/><path d="M10 16h12l-2 13h-8z" fill="#90a4ae"/></g>',
+can:'<path d="M6 12h15l-1.5 16h-12z" fill="#3498db"/><path d="M21 16l8-7" stroke="#3498db" stroke-width="3.5" stroke-linecap="round"/><path d="M8 12c0-6 11-6 11 0" stroke="#2471a3" stroke-width="2" fill="none"/><circle cx="30" cy="8" r="1.5" fill="#4aa8ff"/><circle cx="29" cy="13" r="1.3" fill="#4aa8ff"/>',
+glove:'<path d="M9 29V16l-3-5a2 2 0 013.4-2L12 13V6a2 2 0 014 0v6V4.5a2 2 0 014 0V12V6.5a2 2 0 014 0V22c0 5-3 7-7 7z" fill="#f9d71c" stroke="#c9a800" stroke-width="1.2"/>',
+net:'<rect x="4" y="4" width="24" height="24" rx="2" fill="none" stroke="#78909c" stroke-width="2"/><path d="M4 12h24M4 20h24M12 4v24M20 4v24" stroke="#90a4ae" stroke-width="1.6"/>',
+scissor:'<circle cx="9" cy="24" r="4" fill="none" stroke="#e53935" stroke-width="2.6"/><circle cx="23" cy="24" r="4" fill="none" stroke="#e53935" stroke-width="2.6"/><path d="M11.5 20.5L24 4M20.5 20.5L8 4" stroke="#78909c" stroke-width="2.6" stroke-linecap="round"/>',
+stone:'<path d="M4 25c0-9 5-16 13-16s11 7 11 16z" fill="#9e9e9e"/><path d="M10 21c2-5 6-7 9-7" stroke="#cfd8dc" stroke-width="2" fill="none" stroke-linecap="round"/>',
+drop:'<path d="M16 3C11 11 7 15 7 20a9 9 0 0018 0c0-5-4-9-9-17z" fill="#4aa8ff"/><path d="M11.5 21a4.5 4.5 0 003.5 3.8" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>',
+cart:'<path d="M3 5h4l3 14h14l3-10H8" stroke="#2e8b3d" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/><circle cx="12" cy="26" r="2.6" fill="#2e8b3d"/><circle cx="23" cy="26" r="2.6" fill="#2e8b3d"/>',
+box:'<path d="M3 10l13-6 13 6v14l-13 6-13-6z" fill="#c8995a"/><path d="M3 10l13 6 13-6M16 16v14" stroke="#8d6a38" stroke-width="1.8" fill="none"/>',
+back:'<path d="M12 6L5 13l7 7" stroke="#2e8b3d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 13h14a7 7 0 010 14h-7" stroke="#2e8b3d" stroke-width="3" fill="none" stroke-linecap="round"/>',
+door:'<rect x="5" y="3" width="15" height="26" rx="1.5" fill="#a1887f"/><circle cx="16" cy="17" r="1.6" fill="#ffd54f"/><path d="M22 16h6M25 12l4 4-4 4" stroke="#2e8b3d" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+hand:'<path d="M10 29c-3-4-5-8-5-12l4 3V7a2 2 0 014 0v6V5a2 2 0 014 0v8V6a2 2 0 014 0v8V9a2 2 0 014 0v11c0 6-4 9-9 9z" fill="#f1c27d" stroke="#c29250" stroke-width="1.2"/>',
+check:'<circle cx="16" cy="16" r="13" fill="#2e8b3d"/><path d="M9 16l5 5 9-10" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+cross:'<circle cx="16" cy="16" r="13" fill="#d32f2f"/><path d="M10 10l12 12M22 10L10 22" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>',
+warn:'<path d="M16 3L30 28H2z" fill="#ffc107" stroke="#e0a000" stroke-width="1.5" stroke-linejoin="round"/><path d="M16 11v9" stroke="#5d4037" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="24" r="1.8" fill="#5d4037"/>',
+bag:'<rect x="6" y="9" width="20" height="20" rx="6" fill="#e67e22"/><path d="M11 9a5 5 0 0110 0" stroke="#a65a10" stroke-width="2.2" fill="none"/><rect x="10" y="19" width="12" height="7" rx="2" fill="#f5b041"/>',
+arrow:'<path d="M4 16h21M18 8l9 8-9 8" stroke="#2e8b3d" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+cal:'<rect x="4" y="7" width="24" height="21" rx="3" fill="#fff" stroke="#e53935" stroke-width="2"/><rect x="4" y="7" width="24" height="7" fill="#e53935"/><path d="M10 4v6M22 4v6" stroke="#555" stroke-width="2.6" stroke-linecap="round"/><path d="M10 19h4M18 19h4M10 24h4" stroke="#999" stroke-width="2"/>',
+ff:'<path d="M3 6l12 10L3 26zM16 6l12 10-12 10z" fill="#2e8b3d"/>',
+replay:'<path d="M26 16a10 10 0 11-4-8" stroke="#2e8b3d" stroke-width="3.2" fill="none" stroke-linecap="round"/><path d="M19 3l9 2-3 9z" fill="#2e8b3d"/>',
+star:'<path d="M16 3l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#ffca28" stroke="#f9a825" stroke-width="1.2" stroke-linejoin="round"/>',
+flower:'<g fill="#f48fb1"><circle cx="16" cy="8" r="5"/><circle cx="24" cy="14" r="5"/><circle cx="21" cy="24" r="5"/><circle cx="11" cy="24" r="5"/><circle cx="8" cy="14" r="5"/></g><circle cx="16" cy="17" r="4" fill="#ffd54f"/>',
+home:'<path d="M2 16L16 4l14 12h-4v12H6V16z" fill="#c9a24a"/><path d="M2 16L16 4l14 12" stroke="#a67c1a" stroke-width="2" fill="none"/><rect x="13" y="19" width="6" height="9" fill="#5d4037"/>',
+f1:'<circle cx="16" cy="16" r="14" fill="#ffca28"/><circle cx="11" cy="13" r="2" fill="#5d4037"/><circle cx="21" cy="13" r="2" fill="#5d4037"/><path d="M8 18q8 10 16 0z" fill="#5d4037"/>',
+f2:'<circle cx="16" cy="16" r="14" fill="#ffca28"/><circle cx="11" cy="13" r="2" fill="#5d4037"/><circle cx="21" cy="13" r="2" fill="#5d4037"/><path d="M10 20q6 5 12 0" stroke="#5d4037" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
+f3:'<circle cx="16" cy="16" r="14" fill="#ffca28"/><circle cx="11" cy="13" r="2" fill="#5d4037"/><circle cx="21" cy="13" r="2" fill="#5d4037"/><path d="M10 23q6-6 12 0" stroke="#5d4037" stroke-width="2.2" fill="none" stroke-linecap="round"/>'};
+const IMG={},IMX={};
+for(const k in SV){IMG[k]='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'+SV[k]+'</svg>');IMX[k]=new Image();IMX[k].src=IMG[k]}
+const ic=n=>'<img class="ic" src="'+IMG[n]+'" alt="">',H=t=>t.replace(/\{(\w+)\}/g,(m,n)=>IMG[n]?ic(n):m);
+
+const IT={seedling:['seedling','Cây giống',1],soil:['soil','Giá thể',1],seed:['seed','Hạt giống',0],pot:['pot','Chậu',1],shovel:['shovel','Xẻng nhỏ',1],can:['can','Bình tưới',1],glove:['glove','Găng tay',1],net:['net','Lưới chắn đáy chậu',1],scissor:['scissor','Kéo',0],stone:['stone','Viên sỏi',1],scoop:['drop','Múc nước',1]};
 const SH={shop1:['seedling','soil','seed'],shop2:['pot','shovel','can','glove','net','scissor']};
-const P={shop1:[-12,-1.2],shop2:[12,-1.2],garden:[-1.5,7.8],pond:[-6.3,7.3],yard:[0,1]},POT={x:1.4,z:1},SEAT={x:-.2,z:1.2};
+const P={shop1:[-12,-1.2],shop2:[12,-1.2],garden:[-1.5,7.8],pond:[-6.3,7.3],yard:[0,1]},POT={x:1.4,z:1},SEAT={x:.25,z:1.1};
 const need=['seedling','soil','pot','shovel','can','glove'];
 const steps=['Chuẩn bị','Đậy lỗ thoát nước','Cho giá thể','Trồng cây','Tưới nước','Dọn dẹp'];
 let liner=null;
 const G=i=>[
 'Bước 1: Mua cây giống và giá thể ở cửa hàng cây giống; mua xẻng, bình tưới, găng tay, chậu, lưới chắn đáy chậu ở cửa hàng dụng cụ. Viên sỏi có thể nhặt ở góc vườn. Chỉ dùng 1 trong 2 món: sỏi hoặc lưới. Mua xong thì về sân. Đi: W A S D / mũi tên hoặc bấm chuột xuống đất. Kéo chuột để xoay camera, cuộn chuột để phóng to, thu nhỏ. Đứng gần vật thì bấm nút (hoặc phím E).',
-'Bước 2: Chạm 🧤 để đeo găng tay, rồi đặt '+(liner=='net'?'lưới chắn':'viên sỏi')+' lên lỗ thoát nước ở đáy chậu.',
-'Bước 3: Ngồi xuống, cho giá thể vào chậu khoảng nửa chậu. Chạm 🟫 để thêm, 🥄 để xúc bớt.',
-'Bước 4: Đặt cây đứng thẳng giữa chậu, cho thêm giá thể lấp kín gốc và rễ (vào vùng xanh, cách miệng chậu 2–5 cm), ấn nhẹ quanh gốc 3 lần rồi Xác nhận.',
-'Bước 5: Đứng lên, ra ao nước múc nước vào bình, về gần chậu rồi chạm 🚿 tưới nhẹ quanh gốc. Tưới đủ ẩm thì Xác nhận.',
+'Bước 2: Chạm {glove} để đeo găng tay, rồi đặt '+(liner=='net'?'lưới chắn':'viên sỏi')+' lên lỗ thoát nước ở đáy chậu.',
+'Bước 3: Quỳ gối xuống, cho giá thể vào chậu khoảng nửa chậu. Chạm {soil} để thêm, {shovel} để xúc bớt.',
+'Bước 4 (làm đúng thứ tự): (1) Đặt cây đứng thẳng giữa chậu; (2) cho thêm giá thể lấp kín gốc và rễ, vào vùng xanh cách miệng chậu 2–5 cm; (3) sau đó mới ấn nhẹ quanh gốc 3 lần; rồi Xác nhận.',
+'Bước 5: Đứng lên, ra ao nước múc nước vào bình, về gần chậu rồi chạm {can} tưới nhẹ quanh gốc. Tưới đủ ẩm thì Xác nhận.',
 'Dọn dẹp: Chạm từng dụng cụ để thu dọn gọn gàng, giữ vệ sinh sạch sẽ.'][i];
 // ---------- 3D ----------
 const R=new T.WebGLRenderer({canvas:$('c'),antialias:true}),S=new T.Scene(),C=new T.PerspectiveCamera(45,1,.1,120),C2=new T.PerspectiveCamera(30,1,.1,30);
@@ -76,8 +113,8 @@ function lab(t,x,y,z){const c=document.createElement('canvas');c.width=400;c.hei
 mk(Bx(140,.2,140),0x7cb86a,0,-.1,0,S,1);mk(Bx(34,.03,2.6),0xd8b480,0,.02,-1.6,S,1);mk(Bx(4,.03,24),0xd8b480,2.6,.02,10,S,1);
 const yd=mk(Cy(6.5,6.5,.06,40),0xd9d2c3,0,.03,.8,S,1);yd.scale.z=.7;
 function house(x,z,w,d,h,rh){const g=Gp(x,0,z);mk(Bx(w,h,d),0xd9b977,0,h/2,0,g);const r=mk(new T.ConeGeometry(1,1,4),0xc9a24a,0,h+rh/2,0,g);r.rotation.y=Math.PI/4;r.scale.set((w+1)*.7071,rh,(d+1)*.7071);return g}
-const H=house(0,-8,9,5,3,2.6);mk(Bx(2,2.2,.1),0x3e2a1a,0,1.1,2.52,H);
-[-1,1].forEach(k=>{mk(Bx(1.7,1.1,.1),0x4a3520,k*3,1.8,2.52,H);mk(Sp(.28),0xe53935,k*3.9,2.5,2.7,H);mk(Cy(.25,.2,.4),0xcccccc,k*4.2,.2,3,H);mk(Sp(.38),0xf6c90e,k*4.2,.65,3,H)});
+const HS=house(0,-8,9,5,3,2.6);mk(Bx(2,2.2,.1),0x3e2a1a,0,1.1,2.52,HS);
+[-1,1].forEach(k=>{mk(Bx(1.7,1.1,.1),0x4a3520,k*3,1.8,2.52,HS);mk(Sp(.28),0xe53935,k*3.9,2.5,2.7,HS);mk(Cy(.25,.2,.4),0xcccccc,k*4.2,.2,3,HS);mk(Sp(.38),0xf6c90e,k*4.2,.65,3,HS)});
 function mkShop(x,t){const g=house(x,-5,5,3.6,2.6,2.1);mk(Bx(4,.9,1),0xc79a5a,0,.45,2.3,g);
  for(let i=0;i<9;i++)mk(Bx(.3,.45,.2),[0xe53935,0x1e88e5,0xfdd835,0x43a047][i%4],-1.6+i*.4,1.2+(i%2)*.55,1.95,g);
  mk(Bx(3.6,.6,.12),0xd9b370,0,2.9,2.0,g);mk(Bx(.5,.5,.5),0xe53935,-2.4,.25,2.9,g);lab(t,x,4.2,-3)}
@@ -99,8 +136,8 @@ lab('Góc vườn (nhặt sỏi)',-1.5,2,7.8);lab('Ao nước',-6.3,2,7.3);lab('
 const tb=Gp(-3.8,0,-2.8);mk(Bx(1.7,.08,1.1),0xc79a5a,0,.78,0,tb);[[-.7,-.4],[.7,-.4],[-.7,.4],[.7,.4]].forEach(a=>mk(Cy(.05,.05,.78,8),0xb08850,a[0],.39,a[1],tb));
 [[-1.3,0],[1.3,0],[0,-1],[0,1]].forEach(a=>mk(Bx(.5,.5,.5),0xb08850,a[0],.25,a[1],tb));mk(Sp(.14),0xffffff,0,.95,0,tb);
 // nhân vật
-const hero=Gp(-4,0,5),hip=Gp(0,.85,0,hero),up=Gp(0,0,0,hip);
-const legs=[-1,1].map(k=>{const g=Gp(k*.13,0,0,hip);mk(Bx(.2,.85,.2),0x34495e,0,-.425,0,g);mk(Bx(.22,.1,.3),0x222222,0,-.85,.06,g);return g});
+const hero=Gp(-4,0,5),hip=Gp(0,.92,0,hero),up=Gp(0,0,0,hip);
+const legs=[-1,1].map(k=>{const g=Gp(k*.13,0,0,hip);mk(Bx(.2,.45,.2),0x34495e,0,-.225,0,g);const kn=Gp(0,-.45,0,g);mk(Bx(.18,.46,.18),0x34495e,0,-.23,0,kn);mk(Bx(.22,.1,.3),0x222222,0,-.46,.06,kn);g.kn=kn;return g});
 mk(Cy(.27,.24,.75,16),0x2f80ed,0,.38,0,up);mk(Sp(.22),0xf1c27d,0,.98,0,up);mk(Sp(.03),0x222222,.08,1,.2,up);mk(Sp(.03),0x222222,-.08,1,.2,up);
 mk(new T.ConeGeometry(.52,.3,20),0xe8d29a,0,1.2,0,up);
 const arms=[-1,1].map(k=>{const g=Gp(k*.34,.68,0,up);mk(Cy(.07,.065,.62),0xf1c27d,0,-.31,0,g);g.hand=mk(Sp(.09),0xf1c27d,0,-.65,0,g);return g});
@@ -135,9 +172,9 @@ const RG={};['shop1','shop2','garden','yard','pond','pot'].forEach(k=>{const m=m
 let s=0,sit=0,t=0,pour=0,ff=0,gp=0,gh=2,sway=0,drop=0,pressed=0,water=0,ph=0,yaw=0,pit=.62,dist=11,last=0,stuck=0;
 let planted=false,worn=false,linerOn=false,held=false,potOn=false,goal=null,shop=null,NC=null,nk='',down=null;
 const err=[0,0,0,0,0,0],bag=new Set(),put=new Set(),iv={soil:0,seedling:0,shovel:0,glove:0,can:0,liner:0},keys={},vel={x:0,z:0},cp=new T.Vector3(-4,1.2,5);
-const say=m=>$('msg').textContent=m,cm=()=>Math.round((1.4-soilH)*10),ov=h=>{$('ov').hidden=false;$('ov').innerHTML=h};
+const say=m=>$('msg').innerHTML=H(m),cm=()=>Math.round((1.4-soilH)*10),ov=h=>{$('ov').hidden=false;$('ov').innerHTML=H(h)};
 const frozen=()=>shop||ff;
-const TA=ids=>ids.map(id=>[IT[id][0]+' '+IT[id][1],()=>tool(id)]);
+const TA=ids=>ids.map(id=>['{'+IT[id][0]+'} '+IT[id][1],()=>tool(id)]);
 function unpack(){
  const miss=need.filter(i=>!bag.has(i)).map(i=>IT[i][1]);if(!bag.has('net')&&!bag.has('stone'))miss.push('viên sỏi hoặc lưới chắn đáy chậu');
  if(miss.length){say('Chưa đủ đồ! Còn thiếu: '+miss.join(', ')+'.');return render()}
@@ -148,12 +185,12 @@ function cands(){
  if(frozen())return[];
  const c=[],add=(k,n,x,z,r,a)=>c.push({k,n,x,z,r,a});
  if(s==0){
-  [['shop1','Cửa hàng cây giống'],['shop2','Cửa hàng dụng cụ']].forEach(([k,n])=>add(k,n,P[k][0],P[k][1],3.3,[['🛒 Vào cửa hàng',()=>{shop=k;goal=null;say('Chạm vào món cần mua (chạm lần nữa để trả lại).');render()}]]));
-  add('garden','Góc vườn',P.garden[0],P.garden[1],3.2,[[bag.has('stone')?'↩️ Trả lại viên sỏi':'🪨 Nhặt viên sỏi',()=>tool('stone')]]);
-  add('yard','Sân nhà',P.yard[0],P.yard[1],3.2,[['📦 Bày đồ ra sân',unpack]]);
+  [['shop1','Cửa hàng cây giống'],['shop2','Cửa hàng dụng cụ']].forEach(([k,n])=>add(k,n,P[k][0],P[k][1],3.3,[['{cart} Vào cửa hàng',()=>{shop=k;goal=null;say('Chạm vào món cần mua (chạm lần nữa để trả lại).');render()}]]));
+  add('garden','Góc vườn',P.garden[0],P.garden[1],3.2,[[bag.has('stone')?'{back} Trả lại viên sỏi':'{stone} Nhặt viên sỏi',()=>tool('stone')]]);
+  add('yard','Sân nhà',P.yard[0],P.yard[1],3.2,[['{box} Bày đồ ra sân',unpack]]);
  }else if(s==4){
-  add('pond','Ao nước',P.pond[0],P.pond[1],3.2,[['💧 Múc nước vào bình',()=>tool('scoop')]]);
-  add('pot','Chậu cây',POT.x,POT.z,3.4,[['🚿 Tưới nhẹ quanh gốc',()=>tool('can')]]);
+  add('pond','Ao nước',P.pond[0],P.pond[1],3.2,[['{drop} Múc nước vào bình',()=>tool('scoop')]]);
+  add('pot','Chậu cây',POT.x,POT.z,3.4,[['{can} Tưới nhẹ quanh gốc',()=>tool('can')]]);
  }else if(s>=1&&s<=5)add('pot','Chậu cây',POT.x,POT.z,3.4,s==1?TA(worn?[liner]:['glove',liner]):s==2?TA(['soil','shovel']):s==3?TA(['soil','shovel','seedling']):TA(['shovel','can','glove','soil'].filter(x=>!put.has(x))));
  return c}
 function near(){let b=null,bd=1e9;for(const o of cands()){const d=Math.hypot(o.x-hero.position.x,o.z-hero.position.z);if(d<o.r&&d<bd){b=o;bd=d}}return b}
@@ -161,51 +198,52 @@ function render(){
  $('steps').innerHTML=steps.map((n,i)=>`<span class="${i==s?'on':''}">${i+1}. ${n}</span>`).join('');
  NC=near();nk=NC?NC.k:'';
  let h='';
- if(shop)h=SH[shop].map(id=>`<button data-sh="${id}" class="${bag.has(id)?'sel':''}"><b>${IT[id][0]}</b>${IT[id][1]}</button>`).join('')+'<button data-lv="1"><b>🚪</b>Rời cửa hàng</button>';
- else if(NC)h=NC.a.map((x,i)=>`<button data-j="${i}">${x[0]}</button>`).join('');
+ if(shop)h=SH[shop].map(id=>`<button data-sh="${id}" class="${bag.has(id)?'sel':''}"><b>${ic(IT[id][0])}</b>${IT[id][1]}</button>`).join('')+'<button data-lv="1"><b>'+ic('door')+'</b>Rời cửa hàng</button>';
+ else if(NC)h=NC.a.map((x,i)=>`<button data-j="${i}">${H(x[0])}</button>`).join('');
  $('tray').innerHTML=h;
- $('bag').textContent=shop?'':s==0?'🎒 Giỏ đồ: '+([...bag].map(i=>IT[i][0]).join(' ')||'(trống)'):(s>=1&&s<=5&&!NC?(s==4?'👉 Ra ao nước múc nước, rồi về gần chậu để tưới.':'👉 Đi tới gần chậu cây (vòng sáng vàng) để thao tác.'):'');
- $('act').hidden=![2,3,4].includes(s);$('press').hidden=!(s==3&&planted);
- $('press').textContent=`🖐 Ấn nhẹ quanh gốc (${Math.min(pressed,3)}/3)`;
+ $('bag').innerHTML=H(shop?'':s==0?'{bag} Giỏ đồ: '+([...bag].map(i=>'{'+IT[i][0]+'}').join(' ')||'(trống)'):(s>=1&&s<=5&&!NC?(s==4?'{arrow} Ra ao nước múc nước, rồi về gần chậu để tưới.':'{arrow} Đi tới gần chậu cây (vòng sáng vàng) để thao tác.'):''));
+ $('act').hidden=![2,3,4].includes(s);$('press').hidden=!(s==3&&planted&&soilH>=1.1);
+ $('press').innerHTML=H(`{hand} Ấn nhẹ quanh gốc (${Math.min(pressed,3)}/3)`);
  $('badge').textContent=s>=2&&s<=4?`Giá thể cách miệng chậu: ${cm()} cm`:''}
-function wrong(m){err[5]++;say('❌ '+(m||'Chưa đúng lúc!')+' '+G(s))}
+function wrong(m){err[5]++;say('{cross} '+(m||'Chưa đúng lúc!')+' '+G(s))}
 function tool(id){
  if(s==0){const it=IT[id];
-  if(!it[2]){err[5]++;return say('❌ '+it[1]+' không cần cho việc trồng cây trong chậu.')}
+  if(!it[2]){err[5]++;return say('{cross} '+it[1]+' không cần cho việc trồng cây trong chậu.')}
   if(bag.has(id)){bag.delete(id);say('Đã trả lại '+it[1]+'.')}
   else if((id=='net'&&bag.has('stone'))||(id=='stone'&&bag.has('net')))say('Chỉ dùng 1 trong 2 món: viên sỏi hoặc lưới chắn đáy chậu. Hãy chạm món đã lấy để trả lại nếu muốn đổi.');
-  else{bag.add(id);say('✅ Đã '+(id=='stone'?'nhặt ':'mua ')+it[1]+'.')}
+  else{bag.add(id);say('{check} Đã '+(id=='stone'?'nhặt ':'mua ')+it[1]+'.')}
   return render()}
  if(s==1){
-  if(id=='glove'){worn=true;iv.glove=0;arms.forEach(a=>a.hand.material.color.set(0xf9d71c));say('🧤 Đã đeo găng tay. Giờ hãy đặt '+(liner=='net'?'lưới chắn':'viên sỏi')+' lên lỗ thoát nước.')}
+  if(id=='glove'){worn=true;iv.glove=0;arms.forEach(a=>a.hand.material.color.set(0xf9d71c));say('{glove} Đã đeo găng tay. Giờ hãy đặt '+(liner=='net'?'lưới chắn':'viên sỏi')+' lên lỗ thoát nước.')}
   else if(!worn)wrong('Hãy đeo găng tay trước.');
-  else if(!linerOn){linerOn=true;iv.liner=0;say('✅ Lỗ thoát nước đã được che bớt: nước vẫn thoát nhưng giá thể không bị trôi ra ngoài.');setTimeout(()=>{s=2;say(G(2));render()},1200)}
+  else if(!linerOn){linerOn=true;iv.liner=0;say('{check} Lỗ thoát nước đã được che bớt: nước vẫn thoát nhưng giá thể không bị trôi ra ngoài.');setTimeout(()=>{s=2;say(G(2));render()},1200)}
   return render()}
  if(s==2||s==3){
+  if(s==3&&pressed>0&&(id=='soil'||id=='shovel'))return say('Đã ấn nhẹ quanh gốc rồi, không thêm hay bớt giá thể nữa.');
   if(id=='soil'){
    if(s==3&&!planted)wrong('Hãy đặt cây vào chậu trước.');
-   else if(soilH+.3>1.4){err[4]++;say('⚠️ Đầy tràn rồi, giá thể rơi vãi! Dùng 🥄 xúc bớt.')}
+   else if(soilH+.3>1.4){err[4]++;say('{warn} Đầy tràn rồi, giá thể rơi vãi! Dùng {shovel} xúc bớt.')}
    else soilH=Math.round((soilH+.3)*10)/10;
   }else if(id=='shovel')soilH=Math.max(0,Math.round((soilH-.3)*10)/10);
-  else if(id=='seedling'&&s==3&&!planted){planted=true;iv.seedling=0;drop=1;sway=.2;say('✅ Cây đã đứng giữa chậu. Cho thêm giá thể vào vùng xanh để lấp kín gốc và rễ.')}
+  else if(id=='seedling'&&s==3&&!planted){planted=true;iv.seedling=0;drop=1;sway=.2;say('{check} Cây đã đứng giữa chậu. Cho thêm giá thể vào vùng xanh để lấp kín gốc và rễ.')}
   else if(id!='seedling')wrong();
-  setSoil();return render()}
+  setSoil();if(s==3&&planted&&soilH>=1.1&&id!='seedling')say('{check} Gốc và rễ đã được lấp kín. Giờ hãy ấn nhẹ quanh gốc 3 lần.');return render()}
  if(s==4){
-  if(id=='scoop'){water=4;say('✅ Bình đã đầy nước. Hãy về gần chậu để tưới.')}
+  if(id=='scoop'){water=4;say('{check} Bình đã đầy nước. Hãy về gần chậu để tưới.')}
   else if(id=='can'){
-   if(!water)say('🚿 Bình chưa có nước! Hãy ra ao nước múc nước vào bình.');
+   if(!water)say('{can} Bình chưa có nước! Hãy ra ao nước múc nước vào bình.');
    else{water--;taps++;pour=1.5;setTimeout(spawn,350);setSoil();
-    say(taps>4?'⚠️ Tưới nhiều quá, rễ dễ bị úng! Giá thể ẩm: 💧💧💧💧💧':'Giá thể ẩm: '+'💧'.repeat(taps)+(water?'':' (bình hết nước, ra ao múc thêm nếu cần)'));if(taps>4)err[3]++}
+    say(taps>4?'{warn} Tưới nhiều quá, rễ dễ bị úng! Giá thể ẩm: {drop}{drop}{drop}{drop}{drop}':'Giá thể ẩm: '+'{drop}'.repeat(taps)+(water?'':' (bình hết nước, ra ao múc thêm nếu cần)'));if(taps>4)err[3]++}
   }else wrong();
   return}
  if(s==5){put.add(id);if(id=='glove'){worn=false;arms.forEach(a=>a.hand.material.color.set(0xf1c27d))}else iv[id]=0;
-  if(put.size>=4){s=6;say('🎉 Đã dọn gọn gàng! Giờ hãy xem cây lớn lên nhé.');ov('<div><h2>Cây đã trồng xong!</h2><p>Hãy tua nhanh thời gian để xem cây phát triển.</p><button class="p" id="go">⏩ Tua nhanh thời gian</button></div>');$('go').onclick=()=>{$('ov').hidden=true;ff=performance.now()}}
+  if(put.size>=4){s=6;say('{star} Đã dọn gọn gàng! Giờ hãy xem cây lớn lên nhé.');ov('<div><h2>Cây đã trồng xong!</h2><p>Hãy tua nhanh thời gian để xem cây phát triển.</p><button class="p" id="go">{ff} Tua nhanh thời gian</button></div>');$('go').onclick=()=>{$('ov').hidden=true;ff=performance.now()}}
   render()}}
 const drops=[];
 function spawn(){const w=new T.Vector3();tip.getWorldPosition(w);for(let i=0;i<14;i++){const d=mk(Sp(.025),0x4aa8ff,w.x+Math.random()*.05,w.y,w.z+Math.random()*.05,S,1);drops.push(d)}}
-$('press').onclick=()=>{pressed++;sway=Math.max(0,sway-.07);say(pressed>=3?'✅ Cây đã đứng chắc.':'🖐 Ấn nhẹ quanh gốc... cây chắc hơn rồi.');render()};
+$('press').onclick=()=>{if(!planted||soilH<1.1)return say('{cross} Phải lấp giá thể kín gốc và rễ trước, rồi mới ấn nhẹ quanh gốc.');pressed++;sway=Math.max(0,sway-.07);say(pressed>=3?'{check} Cây đã đứng chắc.':'{hand} Ấn nhẹ quanh gốc... cây chắc hơn rồi.');render()};
 $('act').onclick=()=>{
- if(s==2){if(soilH>=.55&&soilH<=.65){s=3;band.visible=true;say(G(3))}else{err[1]++;say(soilH<.5?'Giá thể còn ít, hãy cho thêm khoảng nửa chậu.':'Giá thể nhiều quá, dùng 🥄 xúc bớt về khoảng nửa chậu.')}}
+ if(s==2){if(soilH>=.55&&soilH<=.65){s=3;band.visible=true;say(G(3))}else{err[1]++;say(soilH<.5?'Giá thể còn ít, hãy cho thêm khoảng nửa chậu.':'Giá thể nhiều quá, dùng {shovel} xúc bớt về khoảng nửa chậu.')}}
  else if(s==3){
   if(!planted){err[2]++;return say('Hãy đặt cây vào chậu trước.')}
   if(soilH<1.1){err[1]++;return say('Gốc và rễ chưa được lấp kín, hãy cho thêm giá thể.')}
@@ -216,9 +254,9 @@ $('act').onclick=()=>{
   s=5;held=false;iv.can=1;S.add(can);can.position.set(3.7,.15,1.6);can.rotation.set(0,0,0);say(G(5))}
  render()};
 function report(){
- const fc=['😄','🙂','😕'],g=e=>fc[e==0?0:e<=2?1:2],tot=err.reduce((a,b)=>a+b,0);
+ const fc=['{f1}','{f2}','{f3}'],g=e=>fc[e==0?0:e<=2?1:2],tot=err.reduce((a,b)=>a+b,0);
  const rows=['Giá thể vừa kín gốc và rễ cây, cách miệng chậu từ 2 cm đến 5 cm','Cây chắc chắn','Giá thể được tưới đủ ẩm','Vệ sinh sạch sẽ sau thực hành','Đảm bảo an toàn lao động'];
- ov(`<div><h2>Phiếu đánh giá sản phẩm</h2><table>${rows.map((r,i)=>`<tr><td>${r}</td><td>${g(err[i+1])}</td></tr>`).join('')}</table><p>${tot<=2?'Tuyệt vời! Cây khoẻ mạnh và ra hoa rực rỡ 🌸':tot<=6?'Khá tốt! Cây ra ít hoa, lần sau hãy làm chuẩn hơn nhé.':'Cây còn yếu. Hãy xem lại các bước và thử lại nhé!'}</p><button class="p" onclick="location.reload()">🔁 Chơi lại</button></div>`)}
+ ov(`<div><h2>Phiếu đánh giá sản phẩm</h2><table>${rows.map((r,i)=>`<tr><td>${r}</td><td>${g(err[i+1])}</td></tr>`).join('')}</table><p>${tot<=2?'Tuyệt vời! Cây khoẻ mạnh và ra hoa rực rỡ {flower}':tot<=6?'Khá tốt! Cây ra ít hoa, lần sau hãy làm chuẩn hơn nhé.':'Cây còn yếu. Hãy xem lại các bước và thử lại nhé!'}</p><button class="p" onclick="location.reload()">{replay} Chơi lại</button></div>`)}
 // ---------- điều khiển ----------
 const OC=[[-3.8,-2.8,1.9],[-10,9,3.9],[15.2,-1,.9],[16.6,1.5,.8],[-16,0,.9]],OR=[[-4.8,4.8,-10.8,-5.4],[9.3,14.7,-6.9,-2.3],[-14.7,-9.3,-6.9,-2.3]];
 const okm=(x,z)=>x>-26&&x<26&&z>-12&&z<19&&!OC.some(o=>Math.hypot(x-o[0],z-o[1])<o[2])&&!OR.some(r=>x>r[0]&&x<r[1]&&z>r[2]&&z<r[3])&&!(potOn&&Math.hypot(x-POT.x,z-POT.z)<.6);
@@ -247,7 +285,7 @@ function mmap(){const X=x=>(x+26)/52*168,Z=z=>(z+12)/31*100,p=hero.position;
  mc.fillStyle='#bfe3a0';mc.fillRect(0,0,168,100);mc.fillStyle='#d9d2c3';mc.fillRect(X(-6),Z(-2),X(6)-X(-6),Z(4)-Z(-2));
  mc.fillStyle='#c9a24a';mc.fillRect(X(-4.5),Z(-10.5),X(4.5)-X(-4.5),Z(-5.5)-Z(-10.5));[-12,12].forEach(x=>mc.fillRect(X(x-2.5),Z(-6.8),X(2.5)-X(-2.5),Z(-3)-Z(-6.8)));
  mc.fillStyle='#3a9bdc';mc.beginPath();mc.arc(X(-10),Z(9),X(4)-X(0),0,6.3);mc.fill();
- mc.font='11px sans-serif';mc.textAlign='center';[['🌱','shop1'],['🛠️','shop2'],['🪨','garden'],['💧','pond'],['🏡','yard']].forEach(([e,k])=>mc.fillText(e,X(P[k][0]),Z(P[k][1])));
+ [['seedling','shop1'],['shovel','shop2'],['stone','garden'],['drop','pond'],['home','yard']].forEach(([e,k])=>{if(IMX[e].complete)mc.drawImage(IMX[e],X(P[k][0])-8,Z(P[k][1])-8,16,16)});
  mc.fillStyle='#e53935';mc.beginPath();mc.arc(X(p.x),Z(p.z),4,0,6.3);mc.fill();mc.strokeStyle='#fff';mc.lineWidth=1.5;mc.stroke()}
 function rs(){const v=$('view');R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.setSize(v.clientWidth,v.clientHeight);C.aspect=v.clientWidth/Math.max(1,v.clientHeight);C.updateProjectionMatrix()}
 new ResizeObserver(rs).observe($('view'));
@@ -273,9 +311,9 @@ function loop(ts){
  let dy=ty-hero.rotation.y;hero.rotation.y+=Math.atan2(Math.sin(dy),Math.cos(dy))*(1-Math.exp(-12*dt));
  sit+=(((s==2||s==3)&&atPot&&spd<.4&&sd<.25?1:0)-sit)*(1-Math.exp(-8*dt));
  const wk=Math.min(1,spd/4);if(spd>.4)ph+=spd*dt*2.2;
- hip.position.y=.85-.55*sit+Math.abs(Math.sin(ph))*.05*wk;up.rotation.x=.35*sit;
- legs.forEach((l,i)=>l.rotation.x=-1.45*sit+Math.sin(ph+i*Math.PI)*.75*wk);
- arms.forEach((m,i)=>m.rotation.x=-.9*sit+Math.sin(ph+(1-i)*Math.PI)*.7*wk);
+ hip.position.y=.92-.38*sit+Math.abs(Math.sin(ph))*.05*wk;up.rotation.x=.25*sit;
+ legs.forEach((l,i)=>{const w=Math.sin(ph+i*Math.PI);l.rotation.x=w*.75*wk*(1-sit);l.kn.rotation.x=sit*1.52+wk*Math.max(0,-w)*.7});
+ arms.forEach((m,i)=>m.rotation.x=-1.05*sit+Math.sin(ph+(1-i)*Math.PI)*.7*wk);
  if(s==4){arms[1].rotation.x=pour>0?-1.3:-.55;can.rotation.x=pour>0?.5:0}
  if(pour>0)pour-=dt;if(drop>0)drop=Math.max(0,drop-dt*2.4);
  // vật thể
@@ -283,7 +321,7 @@ function loop(ts){
  can.visible=held||(!!iv.can&&potOn);wm.visible=water>0;peb.visible=linerOn;potG.visible=potOn;plant.visible=planted;
  if(planted){plant.position.y=.6+drop*2;plant.rotation.z=sway*Math.sin(t*3)}
  for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.position.x+=(POT.x-d.position.x)*.08;d.position.z+=(POT.z-d.position.z)*.08;d.position.y-=.035;if(d.position.y<.4*Math.max(soilH,.6)+.03){S.remove(d);drops.splice(i,1)}}
- if(ff){const q=Math.min(1,(performance.now()-ff)/5000),tot=err.reduce((a,b)=>a+b,0);gp=q;gh=tot<=2?2:tot<=6?1:0;$('day').textContent='📅 Ngày '+Math.round(q*21);
+ if(ff){const q=Math.min(1,(performance.now()-ff)/5000),tot=err.reduce((a,b)=>a+b,0);gp=q;gh=tot<=2?2:tot<=6?1:0;$('day').innerHTML=H('{cal} Ngày '+Math.round(q*21));
   plant.scale.setScalar(1+[0,.15,.35][gh]*q);
   if(gh==0)leaves.forEach(l=>{l.material.color.lerp(new T.Color(0xb5a642),.03);l.rotation.z=.4+q*.6});
   flowers.forEach(fl=>{fl.visible=gh>0&&q>.6;fl.scale.setScalar(Math.max(.01,(q-.6)/.4)*(gh==2?1:.6))});
@@ -305,6 +343,7 @@ function loop(ts){
  const tp=$('tip');
  if(NC&&!shop){const v=V(NC.x,2.4,NC.z).project(C);tp.style.display='block';tp.style.left=(v.x*.5+.5)*VW+'px';tp.style.top=(-v.y*.5+.5)*VH+'px';tp.textContent=NC.n+(NC.a.length?' · nhấn E':'')}else tp.style.display='none';
  band.visible=s>=3&&s<=4;mmap()}
+$('ttl').innerHTML=H('{pot} Trồng hoa, cây cảnh trong chậu 3D');$('act').innerHTML=H('Xác nhận {check}');
 say(G(0));render();rs();requestAnimationFrame(loop);
 </script>
 </body>
