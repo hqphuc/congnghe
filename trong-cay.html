@@ -5,48 +5,52 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trồng hoa, cây cảnh trong chậu 3D</title>
 <style>
-:root{--bg:#e6f4dd;--card:#fff;--tx:#1f3a1f;--ac:#2e8b3d;--mu:#4f6f4f;--bd:#bcd9b0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#13211a;--card:#1f3326;--tx:#e6f2e4;--ac:#5fc46f;--mu:#9bb99b;--bd:#32503a}}
-:root[data-theme="dark"]{--bg:#13211a;--card:#1f3326;--tx:#e6f2e4;--ac:#5fc46f;--mu:#9bb99b;--bd:#32503a}
-html,body{height:100%;margin:0}
+:root{--bg:#e6f4dd;--card:#fff;--tx:#1f3a1f;--ac:#2e8b3d;--mu:#3f5f3f;--bd:#bcd9b0;--pn:rgba(255,255,255,.66);--pn2:rgba(255,255,255,.92);box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#13211a;--card:#1f3326;--tx:#e6f2e4;--ac:#5fc46f;--mu:#a9c7a9;--bd:#32503a;--pn:rgba(14,28,20,.68);--pn2:rgba(24,40,30,.93)}}
+:root[data-theme="dark"]{--bg:#13211a;--card:#1f3326;--tx:#e6f2e4;--ac:#5fc46f;--mu:#a9c7a9;--bd:#32503a;--pn:rgba(14,28,20,.68);--pn2:rgba(24,40,30,.93)}
+html,body{height:100%;margin:0;overflow:hidden}
 body{background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-#app{display:flex;flex-direction:column;height:100%;max-width:1100px;margin:0 auto}
-h1{font-size:17px;margin:8px 12px 4px}
-#steps{display:flex;gap:4px;overflow-x:auto;padding:0 12px}
-#steps span{flex:none;font-size:12px;padding:3px 8px;border-radius:12px;background:var(--card);color:var(--mu);border:1px solid var(--bd)}
-#steps .on{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600}
-#view{position:relative;flex:1;min-height:0;margin-top:6px;overflow:hidden;background:#a9dcff}
+#app{height:100%;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}
+#view{position:relative;height:100%;overflow:hidden;background:#a9dcff}
 #c{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
-.f{position:absolute;font-size:13px;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:4px 10px;pointer-events:none}
-#badge{left:10px;top:8px}#day{left:10px;top:40px}#badge:empty,#day:empty{display:none}
-#tip{display:none;font-weight:600;transform:translate(-50%,-100%);white-space:nowrap;padding:2px 10px}
-#insb{display:none;top:8px;right:8px;width:min(30%,190px);aspect-ratio:1/1.1;box-sizing:border-box;border:2px solid var(--ac);border-radius:12px;background:none;padding:0}
-#insb span{position:absolute;left:6px;top:4px;font-size:11px;background:var(--card);border-radius:6px;padding:0 6px}
-#mm{position:absolute;right:8px;bottom:8px;width:min(28%,168px);border:2px solid #fff;border-radius:8px;background:#bfe3a0}
-#ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);padding:12px;text-align:center}
-#ov[hidden]{display:none}
-#ov>div{background:var(--card);border-radius:14px;padding:14px 16px;max-width:420px;width:100%;box-sizing:border-box}
-table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
-td{border-bottom:1px solid var(--bd);padding:6px 4px;text-align:left}td+td{text-align:center;font-size:22px;width:50px}
-#msg{padding:8px 12px;font-size:14px;min-height:56px;background:var(--card);border-top:1px solid var(--bd)}
-#tray{display:flex;gap:6px;overflow-x:auto;padding:6px 12px 0}
-#tray button{flex:none;padding:7px 10px;border-radius:12px;border:2px solid var(--bd);background:var(--card);color:var(--tx);font-size:13px;cursor:pointer}
-#tray b,.p,.f,#msg,#bag{}
-.ic{width:1.15em;height:1.15em;vertical-align:-.22em}
+#panel{position:absolute;left:10px;top:10px;width:clamp(210px,31%,330px);max-height:calc(100% - 20px);overflow-y:auto;box-sizing:border-box;padding:10px 12px;background:var(--pn);border:1px solid rgba(255,255,255,.5);border-radius:14px;box-shadow:0 2px 12px rgba(0,0,0,.18);z-index:2}
+h1{font-size:16px;margin:0 0 6px}
+#steps{display:flex;flex-wrap:wrap;gap:4px}
+#steps span{font-size:11.5px;padding:2px 8px;border-radius:12px;background:var(--card);color:var(--mu);border:1px solid var(--bd)}
+#steps .on{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600}
+.f2{margin-top:6px;font-size:13px;padding:3px 8px;border-radius:8px;background:rgba(46,139,61,.18)}.f2:empty{display:none}
+#msg{margin-top:8px;font-size:14px;line-height:1.45}
+#bag{margin-top:6px;font-size:13px;color:var(--mu)}
+#tray{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#tray button{padding:6px 10px;border-radius:12px;border:2px solid var(--bd);background:var(--card);color:var(--tx);font-size:13px;cursor:pointer}
 #tray b{font-size:22px;font-weight:400;display:block}
 #tray .sel{border-color:var(--ac);background:var(--ac);color:#fff}
-#bag{font-size:13px;padding:4px 12px 0;color:var(--mu)}
-#btns{display:flex;gap:8px;padding:6px 12px 10px}
-.p{flex:1;padding:11px;border:0;border-radius:12px;background:var(--ac);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+#btns{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.p{display:block;width:100%;box-sizing:border-box;padding:10px;border:0;border-radius:12px;background:var(--ac);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
 .p[hidden]{display:none}
+.ic{width:1.15em;height:1.15em;vertical-align:-.22em}
+.f{position:absolute;font-size:13px;background:var(--pn2);border:1px solid var(--bd);border-radius:10px;padding:4px 10px;pointer-events:none}
+#tip{display:none;font-weight:600;transform:translate(-50%,-100%);white-space:nowrap;padding:2px 10px}
+#insb{display:none;top:8px;right:8px;width:min(30%,190px);aspect-ratio:1/1.1;box-sizing:border-box;border:2px solid var(--ac);border-radius:12px;background:none;padding:0}
+#insb span{position:absolute;left:6px;top:4px;font-size:11px;background:var(--pn2);border-radius:6px;padding:0 6px}
+#mm{position:absolute;right:8px;bottom:8px;width:min(28%,168px);border:2px solid #fff;border-radius:8px;background:#bfe3a0}
+#ov{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.22);padding:12px;text-align:center}
+#ov[hidden]{display:none}
+#ov>div{background:var(--pn2);border-radius:14px;padding:14px 16px;max-width:460px;width:100%;max-height:94%;overflow:auto;box-sizing:border-box;text-align:left}
+#ov h2,#ov h3{margin:4px 0 8px}#ov h3{font-size:16px}.qh{font-size:12px;color:var(--mu)}
+.op{display:block;width:100%;text-align:left;margin:6px 0;padding:9px 12px;border:2px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font-size:14px;cursor:pointer}
+.op.ok{border-color:#2e8b3d;background:#d8f3dc;color:#1b4d2a}.op.no{border-color:#d32f2f;background:#fde0dd;color:#7a1a14}
+#qe{margin-top:8px;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+td{border-bottom:1px solid var(--bd);padding:6px 4px;text-align:left}td+td{text-align:center;font-size:22px;width:50px}
+@media (max-width:640px){#panel{width:58%;padding:8px 10px}#msg{font-size:13px}}
 </style>
 </head>
 <body>
 <div id="app">
-<h1 id="ttl"></h1><div id="steps"></div>
-<div id="view"><canvas id="c"></canvas><div class="f" id="insb"><span>Mặt cắt chậu</span></div><div class="f" id="badge"></div><div class="f" id="day"></div><div class="f" id="tip"></div><canvas id="mm" width="168" height="100"></canvas><div id="ov" hidden></div></div>
-<div id="msg"></div><div id="bag"></div><div id="tray"></div>
-<div id="btns"><button class="p" id="press" hidden></button><button class="p" id="act" hidden></button></div>
+<div id="view"><canvas id="c"></canvas>
+<div id="panel"><h1 id="ttl"></h1><div id="steps"></div><div class="f2" id="badge"></div><div class="f2" id="day"></div><div id="msg"></div><div id="bag"></div><div id="tray"></div><div id="btns"><button class="p" id="press" hidden></button><button class="p" id="act" hidden></button></div></div>
+<div class="f" id="insb"><span>Mặt cắt chậu</span></div><div class="f" id="tip"></div><canvas id="mm" width="168" height="100"></canvas><div id="ov" hidden></div></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -95,8 +99,8 @@ let liner=null;
 const G=i=>[
 'Bước 1: Mua cây giống và giá thể ở cửa hàng cây giống; mua xẻng, bình tưới, găng tay, chậu, lưới chắn đáy chậu ở cửa hàng dụng cụ. Viên sỏi có thể nhặt ở góc vườn. Chỉ dùng 1 trong 2 món: sỏi hoặc lưới. Mua xong thì về sân. Đi: W A S D / mũi tên hoặc bấm chuột xuống đất. Kéo chuột để xoay camera, cuộn chuột để phóng to, thu nhỏ. Đứng gần vật thì bấm nút (hoặc phím E).',
 'Bước 2: Chạm {glove} để đeo găng tay, rồi đặt '+(liner=='net'?'lưới chắn':'viên sỏi')+' lên lỗ thoát nước ở đáy chậu.',
-'Bước 3: Cho giá thể vào chậu khoảng nửa chậu. Chạm {soil} để thêm, {shovel} để xúc bớt.',
-'Bước 4 (làm đúng thứ tự): (1) Đặt cây đứng thẳng giữa chậu; (2) cho thêm giá thể lấp kín gốc và rễ, vào vùng xanh cách miệng chậu 2–5 cm; (3) sau đó mới ấn nhẹ quanh gốc 3 lần; rồi Xác nhận.',
+'Bước 3: Cho giá thể vào chậu khoảng nửa chậu. Chạm {soil} để thêm, {shovel} để xúc bớt (chỉ xúc bớt được ở bước này, vì khi đã đặt cây vào chậu thì không múc giá thể ra nữa).',
+'Bước 4 (làm đúng thứ tự): (1) Đặt cây đứng thẳng giữa chậu; (2) cho thêm giá thể lấp kín gốc và rễ, vào vùng xanh cách miệng chậu 2–5 cm; (3) sau đó mới ấn nhẹ quanh gốc 3 lần; rồi Xác nhận. Lưu ý: đã đặt cây thì không múc giá thể ra bớt nữa.',
 'Bước 5: Đứng lên, ra ao nước múc nước vào bình, về gần chậu rồi chạm {can} tưới nhẹ quanh gốc. Tưới đủ ẩm thì Xác nhận.',
 'Dọn dẹp: Chạm từng dụng cụ để thu dọn gọn gàng, giữ vệ sinh sạch sẽ.'][i];
 // ---------- 3D ----------
@@ -191,7 +195,7 @@ function cands(){
  }else if(s==4){
   add('pond','Ao nước',P.pond[0],P.pond[1],3.2,[['{drop} Múc nước vào bình',()=>tool('scoop')]]);
   add('pot','Chậu cây',POT.x,POT.z,3.4,[['{can} Tưới nhẹ quanh gốc',()=>tool('can')]]);
- }else if(s>=1&&s<=5)add('pot','Chậu cây',POT.x,POT.z,3.4,s==1?TA(worn?[liner]:['glove',liner]):s==2?TA(['soil','shovel']):s==3?TA(['soil','shovel','seedling']):TA(['shovel','can','glove','soil'].filter(x=>!put.has(x))));
+ }else if(s>=1&&s<=5)add('pot','Chậu cây',POT.x,POT.z,3.4,s==1?TA(worn?[liner]:['glove',liner]):s==2?TA(['soil','shovel']):s==3?TA(['seedling','soil']):TA(['shovel','can','glove','soil'].filter(x=>!put.has(x))));
  return c}
 function near(){let b=null,bd=1e9;for(const o of cands()){const d=Math.hypot(o.x-hero.position.x,o.z-hero.position.z);if(d<o.r&&d<bd){b=o;bd=d}}return b}
 function render(){
@@ -219,10 +223,11 @@ function tool(id){
   else if(!linerOn){linerOn=true;iv.liner=0;say('{check} Lỗ thoát nước đã được che bớt: nước vẫn thoát nhưng giá thể không bị trôi ra ngoài.');setTimeout(()=>{s=2;say(G(2));render()},1200)}
   return render()}
  if(s==2||s==3){
+  if(s==3&&id=='shovel')return say('{cross} Cây đã được đặt vào chậu, không múc giá thể ra bớt được nữa. Hãy cho thêm giá thể để lấp kín gốc và rễ.');
   if(s==3&&pressed>0&&(id=='soil'||id=='shovel'))return say('Đã ấn nhẹ quanh gốc rồi, không thêm hay bớt giá thể nữa.');
   if(id=='soil'){
    if(s==3&&!planted)wrong('Hãy đặt cây vào chậu trước.');
-   else if(soilH+.3>1.4){err[4]++;say('{warn} Đầy tràn rồi, giá thể rơi vãi! Dùng {shovel} xúc bớt.')}
+   else if(soilH+.3>1.4){err[4]++;say(s==2?'{warn} Đầy tràn rồi, giá thể rơi vãi! Dùng {shovel} xúc bớt.':'{warn} Giá thể đã đầy tới mức cho phép, không cho thêm nữa!')}
    else soilH=Math.round((soilH+.3)*10)/10;
   }else if(id=='shovel')soilH=Math.max(0,Math.round((soilH-.3)*10)/10);
   else if(id=='seedling'&&s==3&&!planted){planted=true;iv.seedling=0;drop=1;sway=.2;say('{check} Cây đã đứng giữa chậu. Cho thêm giá thể vào vùng xanh để lấp kín gốc và rễ.')}
@@ -253,10 +258,32 @@ $('act').onclick=()=>{
   if(taps<3){err[3]++;return say('Giá thể chưa đủ ẩm, hãy tưới thêm.')}
   s=5;held=false;iv.can=1;S.add(can);can.position.set(3.7,.15,1.6);can.rotation.set(0,0,0);say(G(5))}
  render()};
+const QZ=[
+['Thứ tự đúng các bước trồng hoa, cây cảnh trong chậu là gì?',['Chuẩn bị → Đậy bớt lỗ thoát nước → Cho giá thể → Trồng cây → Tưới nước','Chuẩn bị → Trồng cây → Cho giá thể → Đậy bớt lỗ thoát nước → Tưới nước','Tưới nước → Chuẩn bị → Cho giá thể → Trồng cây → Đậy bớt lỗ thoát nước','Cho giá thể → Chuẩn bị → Tưới nước → Đậy bớt lỗ thoát nước → Trồng cây'],'Chuẩn bị trước, rồi đậy bớt lỗ thoát nước, cho giá thể, trồng cây và cuối cùng mới tưới nước.'],
+['Vì sao phải đặt tấm lưới nhỏ hoặc viên sỏi lên lỗ thoát nước ở đáy chậu?',['Để nước vẫn thoát được nhưng giá thể không bị trôi ra ngoài','Để nước không thoát ra khỏi chậu','Để chậu nặng hơn','Để cây không cần tưới nước nữa'],'Lưới hoặc sỏi chỉ đậy bớt lỗ, không bịt kín: nước thừa vẫn thoát nên cây không bị úng.'],
+['Sau khi trồng, giá thể nên cách miệng chậu khoảng bao nhiêu?',['Từ 2 cm đến 5 cm','Sát miệng chậu (0 cm)','Từ 10 cm đến 15 cm','Không cần cho giá thể'],'Chừa khoảng 2–5 cm để khi tưới nước không bị tràn ra ngoài.'],
+['Sau khi đặt cây đứng thẳng ở giữa chậu, em cần làm gì tiếp theo?',['Cho thêm giá thể lấp kín gốc và rễ, rồi mới ấn nhẹ quanh gốc','Tưới thật nhiều nước ngay','Ấn mạnh vào thân cây cho chặt','Nhổ cây lên để xem rễ'],'Phải lấp kín gốc và rễ trước, sau đó ấn nhẹ quanh gốc để cây đứng chắc.'],
+['Món nào KHÔNG cần dùng khi trồng cây giống vào chậu?',['Hạt giống','Xẻng nhỏ','Bình tưới nước','Găng tay'],'Ta trồng cây giống đã mọc sẵn nên không cần hạt giống. Hạt giống dùng cho bài gieo hạt.'],
+['Em nên tưới nước như thế nào cho cây vừa trồng?',['Tưới nhẹ quanh gốc cây đến khi giá thể đủ ẩm','Đổ thật nhiều nước cho ngập chậu','Tưới mạnh từ trên cao xuống lá','Không cần tưới vì giá thể đã có sẵn nước'],'Tưới nhẹ quanh gốc, đủ ẩm là được. Tưới quá nhiều làm rễ bị úng.'],
+['Vì sao khi làm vườn em nên đeo găng tay và dọn dẹp sau khi thực hành?',['Để đảm bảo an toàn lao động và giữ vệ sinh môi trường','Để trông giống người lớn','Để cây mau lớn hơn','Không có lý do gì cả']  ,'Đeo găng tay giúp tay sạch và an toàn; thu dọn dụng cụ giúp nơi làm việc gọn gàng, sạch sẽ.']];
+let qi=0,qs=0,qa=false;
+function quiz(){qi=0;qs=0;ask()}
+function ask(){
+ qa=false;const x=QZ[qi],ord=x[1].map((_,i)=>i).sort(()=>Math.random()-.5);
+ ov(`<div><div class="qh">Câu hỏi ôn tập ${qi+1}/${QZ.length}</div><h3>${x[0]}</h3>${ord.map(i=>`<button class="op" data-i="${i}">${x[1][i]}</button>`).join('')}<div id="qe"></div></div>`);
+ $('ov').querySelectorAll('.op').forEach(b=>b.onclick=()=>pick(+b.dataset.i,x[2]))}
+function pick(i,ex){
+ if(qa)return;qa=true;if(i==0)qs++;
+ $('ov').querySelectorAll('.op').forEach(b=>{const k=+b.dataset.i;if(k==0)b.className='op ok';else if(k==i)b.className='op no'});
+ $('qe').innerHTML=H((i==0?'{check} <b>Chính xác!</b> ':'{cross} <b>Chưa đúng.</b> ')+ex+'<button class="p" id="nx" style="margin-top:8px">'+(qi<QZ.length-1?'Câu tiếp theo':'Xem kết quả')+'</button>');
+ $('nx').onclick=()=>{qi++;qi<QZ.length?ask():qend()}}
+function qend(){
+ const n=QZ.length;ov(`<div><h2>Kết quả ôn tập</h2><p style="font-size:20px;margin:6px 0">${Array.from({length:qs}).map(()=>'{star}').join('')||'&nbsp;'}</p><p><b>Em trả lời đúng ${qs}/${n} câu.</b></p><p>${qs>=n-1?'Xuất sắc! Em đã nắm vững cách trồng hoa, cây cảnh trong chậu.':qs>=Math.ceil(n*.6)?'Khá tốt! Hãy xem lại những câu chưa đúng nhé.':'Em hãy chơi lại để ôn kỹ các bước trồng cây nhé.'}</p><button class="p" id="qa">{replay} Làm lại bài ôn tập</button><button class="p" style="margin-top:6px;background:#78909c" onclick="location.reload()">{replay} Chơi lại từ đầu</button></div>`);
+ $('qa').onclick=quiz}
 function report(){
  const fc=['{f1}','{f2}','{f3}'],g=e=>fc[e==0?0:e<=2?1:2],tot=err.reduce((a,b)=>a+b,0);
  const rows=['Giá thể vừa kín gốc và rễ cây, cách miệng chậu từ 2 cm đến 5 cm','Cây chắc chắn','Giá thể được tưới đủ ẩm','Vệ sinh sạch sẽ sau thực hành','Đảm bảo an toàn lao động'];
- ov(`<div><h2>Phiếu đánh giá sản phẩm</h2><table>${rows.map((r,i)=>`<tr><td>${r}</td><td>${g(err[i+1])}</td></tr>`).join('')}</table><p>${tot<=2?'Tuyệt vời! Cây khoẻ mạnh và ra hoa rực rỡ {flower}':tot<=6?'Khá tốt! Cây ra ít hoa, lần sau hãy làm chuẩn hơn nhé.':'Cây còn yếu. Hãy xem lại các bước và thử lại nhé!'}</p><button class="p" onclick="location.reload()">{replay} Chơi lại</button></div>`)}
+ ov(`<div><h2>Phiếu đánh giá sản phẩm</h2><table>${rows.map((r,i)=>`<tr><td>${r}</td><td>${g(err[i+1])}</td></tr>`).join('')}</table><p>${tot<=2?'Tuyệt vời! Cây khoẻ mạnh và ra hoa rực rỡ {flower}':tot<=6?'Khá tốt! Cây ra ít hoa, lần sau hãy làm chuẩn hơn nhé.':'Cây còn yếu. Hãy xem lại các bước và thử lại nhé!'}</p><button class="p" id="qz">{check} Làm bài ôn tập</button><button class="p" style="margin-top:6px;background:#78909c" onclick="location.reload()">{replay} Chơi lại</button></div>`);$('qz').onclick=quiz}
 // ---------- điều khiển ----------
 const OC=[[-3.8,-2.8,1.9],[-10,9,3.9],[15.2,-1,.9],[16.6,1.5,.8],[-16,0,.9]],OR=[[-4.8,4.8,-10.8,-5.4],[9.3,14.7,-6.9,-2.3],[-14.7,-9.3,-6.9,-2.3]];
 const okm=(x,z)=>x>-26&&x<26&&z>-12&&z<19&&!OC.some(o=>Math.hypot(x-o[0],z-o[1])<o[2])&&!OR.some(r=>x>r[0]&&x<r[1]&&z>r[2]&&z<r[3])&&!(potOn&&Math.hypot(x-POT.x,z-POT.z)<.6);
@@ -287,7 +314,7 @@ function mmap(){const X=x=>(x+26)/52*168,Z=z=>(z+12)/31*100,p=hero.position;
  mc.fillStyle='#3a9bdc';mc.beginPath();mc.arc(X(-10),Z(9),X(4)-X(0),0,6.3);mc.fill();
  [['seedling','shop1'],['shovel','shop2'],['stone','garden'],['drop','pond'],['home','yard']].forEach(([e,k])=>{if(IMX[e].complete)mc.drawImage(IMX[e],X(P[k][0])-8,Z(P[k][1])-8,16,16)});
  mc.fillStyle='#e53935';mc.beginPath();mc.arc(X(p.x),Z(p.z),4,0,6.3);mc.fill();mc.strokeStyle='#fff';mc.lineWidth=1.5;mc.stroke()}
-function rs(){const v=$('view');R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.setSize(v.clientWidth,v.clientHeight);C.aspect=v.clientWidth/Math.max(1,v.clientHeight);C.updateProjectionMatrix()}
+function rs(){const v=$('view');R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.setSize(v.clientWidth,v.clientHeight);C.aspect=v.clientWidth/Math.max(1,v.clientHeight);if(v.clientWidth>700)C.setViewOffset(v.clientWidth,v.clientHeight,-Math.min(170,v.clientWidth*.17),0,v.clientWidth,v.clientHeight);else C.clearViewOffset();C.updateProjectionMatrix()}
 new ResizeObserver(rs).observe($('view'));
 const inBg=new T.Color(0xeaf6df);
 function loop(ts){
